@@ -20,6 +20,7 @@ target_include_directories(amp_dsp
     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/guitarix/DSP"
     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/guitarix/DSP/tube_tables")
 
+set_target_properties(amp_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_features(amp_dsp PUBLIC cxx_std_17)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(amp_dsp PRIVATE -Wall -Wextra -Werror=return-type)
