@@ -275,6 +275,28 @@ int main(int argc, char** argv) {
     }
   }
 
+  // User IRs append to a stable bank.  A single user impulse serves all
+  // three mic positions, and the bank refuses entries past its fixed limit.
+  {
+    amp::CabLibrary lib;
+    amp::CabLibraryEntry user;
+    user.name = "my-ir";
+    user.path = "/tmp/my-ir.wav";
+    user.mic[amp::CabLibrary::k57].h = {0.5f, 0.25f, 0.0f};
+    const int index = lib.addUserIr(user);
+    check(index == 0, "user IR appends");
+    check(lib.size() == 1 && lib.isUser(0), "user IR index and type");
+    check(lib.name(0) == "my-ir", "user IR name");
+    check(lib.get(0, amp::CabLibrary::k121) ==
+              lib.get(0, amp::CabLibrary::k57),
+          "user IR mic fallback");
+    check(lib.find("my-ir") == -1, "find stays factory-only");
+    for (int i = 1; i < amp::CabLibrary::kMaxUserIrs; ++i) {
+      lib.addUserIr(user);
+    }
+    check(lib.addUserIr(user) == -1, "user IR bank limit");
+  }
+
   // Dual cab: 57 and 121 in parallel, opposite pan and inverted phase on the
   // second slot.  The test only requires finite, bounded output.
   if (haveCabs) {

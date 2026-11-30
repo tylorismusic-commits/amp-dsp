@@ -122,6 +122,7 @@ public:
   }
 
   bool cabReady() const noexcept { return cabReady_; }
+  CabLibrary& cabLibrary() noexcept { return cabLib_; }
   const CabLibrary& cabLibrary() const noexcept { return cabLib_; }
 
   void setControls(const Controls& c) noexcept {

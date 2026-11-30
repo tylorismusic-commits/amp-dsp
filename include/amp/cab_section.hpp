@@ -9,6 +9,8 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <cmath>
 #include <filesystem>
 #include <string>
@@ -20,15 +22,19 @@ namespace amp {
 
 struct CabLibraryEntry {
   std::string name;
+  std::string path;
+  bool user = false;
   CabIR mic[3];
 };
 
 class CabLibrary {
 public:
   enum Mic { k57 = 0, k121 = 1, kBlend = 2 };
+  static constexpr int kMaxUserIrs = 128;
 
   bool load(const std::string& dir, float sampleRate) noexcept {
-    entries_.clear();
+    factory_.clear();
+    factory_.reserve(64);
     namespace fs = std::filesystem;
     std::error_code ec;
     fs::path root(dir);
@@ -52,6 +58,7 @@ public:
       if (name.empty() || name[0] == '.') continue;
       CabLibraryEntry entry;
       entry.name = name;
+      entry.path = path.string();
       bool any = false;
       for (int m = 0; m < 3; ++m) {
         const char* micName = m == k57 ? "57" : (m == k121 ? "121" : "blend");
@@ -72,36 +79,83 @@ public:
         }
       }
       if (any) {
-        entries_.push_back(std::move(entry));
+        factory_.push_back(std::move(entry));
       }
     }
-    return !entries_.empty();
+    return !factory_.empty();
   }
 
-  int size() const noexcept { return static_cast<int>(entries_.size()); }
+  // Appends a decoded user IR.  User entries live in a fixed array so that
+  // existing CabIR pointers stay valid when another IR is imported.
+  int addUserIr(CabLibraryEntry entry) noexcept {
+    const int slot = userCount_.load(std::memory_order_relaxed);
+    if (slot >= kMaxUserIrs) return -1;
+    entry.user = true;
+    user_[static_cast<size_t>(slot)] = std::move(entry);
+    userCount_.store(slot + 1, std::memory_order_release);
+    return static_cast<int>(factory_.size()) + slot;
+  }
+
+  int size() const noexcept {
+    return static_cast<int>(factory_.size()) +
+           userCount_.load(std::memory_order_acquire);
+  }
+
+  int factorySize() const noexcept {
+    return static_cast<int>(factory_.size());
+  }
+
+  bool isUser(int index) const noexcept {
+    return index >= static_cast<int>(factory_.size());
+  }
 
   const std::string& name(int index) const noexcept {
     static const std::string empty;
-    if (index < 0 || index >= size()) return empty;
-    return entries_[static_cast<size_t>(index)].name;
+    const CabLibraryEntry* entry = entryAt(index);
+    return entry ? entry->name : empty;
   }
 
+  const std::string& path(int index) const noexcept {
+    static const std::string empty;
+    const CabLibraryEntry* entry = entryAt(index);
+    return entry ? entry->path : empty;
+  }
+
+  // Finds a factory entry by name.  User IRs are addressed by index.
   int find(const std::string& name) const noexcept {
-    for (int i = 0; i < size(); ++i) {
-      if (entries_[static_cast<size_t>(i)].name == name) return i;
+    for (size_t i = 0; i < factory_.size(); ++i) {
+      if (factory_[i].name == name) return static_cast<int>(i);
     }
     return -1;
   }
 
   const CabIR* get(int index, int mic) const noexcept {
-    if (index < 0 || index >= size()) return nullptr;
+    const CabLibraryEntry* entry = entryAt(index);
+    if (!entry) return nullptr;
     if (mic < 0 || mic > 2) mic = kBlend;
-    const CabIR& ir = entries_[static_cast<size_t>(index)].mic[mic];
-    return ir.h.empty() ? nullptr : &ir;
+    const CabIR& ir = entry->mic[mic];
+    if (!ir.h.empty()) return &ir;
+    // A user WAV is a single impulse; the mic buttons still work but all
+    // three positions use that same impulse.
+    if (entry->user && !entry->mic[k57].h.empty()) return &entry->mic[k57];
+    return nullptr;
   }
 
 private:
-  std::vector<CabLibraryEntry> entries_;
+  const CabLibraryEntry* entryAt(int index) const noexcept {
+    if (index < 0) return nullptr;
+    if (index < static_cast<int>(factory_.size())) {
+      return &factory_[static_cast<size_t>(index)];
+    }
+    const int slot = index - static_cast<int>(factory_.size());
+    const int count = userCount_.load(std::memory_order_acquire);
+    if (slot < 0 || slot >= count) return nullptr;
+    return &user_[static_cast<size_t>(slot)];
+  }
+
+  std::vector<CabLibraryEntry> factory_;
+  std::array<CabLibraryEntry, kMaxUserIrs> user_;
+  std::atomic<int> userCount_{0};
 };
 
 struct CabSlotConfig {
