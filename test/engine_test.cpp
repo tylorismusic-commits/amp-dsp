@@ -295,6 +295,9 @@ int main(int argc, char** argv) {
       lib.addUserIr(user);
     }
     check(lib.addUserIr(user) == -1, "user IR bank limit");
+    lib.resetUserIrs();
+    check(lib.size() == 0, "user IR bank resets");
+    check(lib.addUserIr(user) == 0, "user IR bank reuses slots");
   }
 
   // Dual cab: 57 and 121 in parallel, opposite pan and inverted phase on the

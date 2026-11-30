@@ -96,6 +96,12 @@ public:
     return static_cast<int>(factory_.size()) + slot;
   }
 
+  // Only safe while the engine is not processing.  Used on activation to
+  // rebuild the user bank at the current sample rate.
+  void resetUserIrs() noexcept {
+    userCount_.store(0, std::memory_order_release);
+  }
+
   int size() const noexcept {
     return static_cast<int>(factory_.size()) +
            userCount_.load(std::memory_order_acquire);
