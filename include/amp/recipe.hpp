@@ -146,13 +146,13 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
        35.0f, 2600.0f, 0.0f, 2.5f,
        320.0f, 0.0f, 1400.0f, 0.0f, 3000.0f, 1.5f,
        0.50f, 0.55f, 0.60f, 0.55f, 0.45f, 0.48f},
-      // Deux: Super Lead.  Four stages into the Plexi EL34 power table, with
-      // the classic 1.5 kHz upper-mid focus and a little air on top.
-      {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JTM45,
+      // Deux: Super Lead voiced toward a Nolly Crunch-style British crunch:
+      // JCM800 stack, scooped 350 Hz, 1.4 kHz pick attack and 5.5 kHz air.
+      {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JCM800,
        0.62f, 1.60f, 0.05f, 0.15f, 0.80f, 14.5f, true, false,
        44.0f, 0.50f,
-       45.0f, 1400.0f, 2.0f, 2.0f,
-       400.0f, 0.0f, 1500.0f, 7.0f, 3500.0f, 4.0f,
+       45.0f, 1400.0f, 1.0f, 2.0f,
+       100.0f, 4.5f, 350.0f, -8.0f, 5500.0f, 9.0f,
        0.50f, 0.50f, 0.55f, 0.55f, 0.50f, 0.55f},
       // Block 120: six-stage high-gain cascade.  The power amp stays
       // comparatively clean at low gain so the Gain knob cleans up; the
