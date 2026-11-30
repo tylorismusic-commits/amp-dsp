@@ -32,12 +32,20 @@ public:
     spec_ = spec;
     sagAttack_ = 1.0f - timeCoeff(12.0f, sr_);
     sagRelease_ = 1.0f - timeCoeff(140.0f, sr_);
+    driveSmooth_ = 1.0f - timeCoeff(30.0f, sr_);
+    drive_ = spec_.drive;
+    driveTarget_ = spec_.drive;
     setPresence(0.5f);
     setResonance(0.5f);
     reset();
   }
 
-  void setSpec(const PowerAmpSpec& spec) noexcept { spec_ = spec; }
+  void setSpec(const PowerAmpSpec& spec) noexcept {
+    spec_ = spec;
+    drive_ = spec.drive;
+    driveTarget_ = spec.drive;
+  }
+  void setDrive(float drive) noexcept { driveTarget_ = drive; }
 
   // Presence sits in the feedback network, as on the hardware: it changes R4
   // in Guitarix's feedback filter rather than applying a post-EQ shelf.
@@ -83,10 +91,12 @@ public:
     previous_ = 0.0f;
     sag_ = 1.0f;
     resLp_ = 0.0f;
+    drive_ = driveTarget_;
   }
 
   float process(float x) noexcept {
-    float v = x * spec_.drive;
+    drive_ += (driveTarget_ - drive_) * driveSmooth_;
+    float v = x * drive_;
     float fb = feedbackFilter(previous_);
     resLp_ += (fb - resLp_) * resonanceCoeff_;
     fb -= resonanceDepth_ * resLp_;
@@ -137,6 +147,9 @@ private:
   float resLp_ = 0.0f;
   float resonanceDepth_ = 0.0f;
   float resonanceCoeff_ = 0.0f;
+  float drive_ = 1.0f;
+  float driveTarget_ = 1.0f;
+  float driveSmooth_ = 0.001f;
 };
 
 } // namespace amp

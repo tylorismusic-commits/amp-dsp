@@ -366,6 +366,13 @@ private:
     const float gain = std::clamp(c.gain, 0.0f, 1.0f);
     preGain_ = r.preGain * dbToGain((gain - r.gainPivot) * r.gainSpan);
     makeup_ = dbToGain(r.makeupDb);
+    // The dirtier amps get a little more power-amp drive as the gain knob
+    // moves forward.  That keeps the back of the range cleaner and makes the
+    // top-end hairier without changing the tone stack.
+    const float driveScale =
+        c.amp == AmpId::Twin ? 1.0f : (0.15f + 1.3f * gain);
+    power_[0].setDrive(r.powerDrive * driveScale);
+    power_[1].setDrive(r.powerDrive * driveScale);
 
     tone_[0].set(toneStackSpec(r.tone), c.bass, c.mid, c.treble, sr_);
     tone_[1].set(toneStackSpec(r.tone), c.bass, c.mid, c.treble, sr_);
@@ -400,7 +407,7 @@ private:
     inputSmooth_.setTime(20.0f, sr_);
     masterSmooth_.setTime(20.0f, sr_);
     outputSmooth_.setTime(20.0f, sr_);
-    preGainSmooth_.setTime(15.0f, sr_);
+    preGainSmooth_.setTime(30.0f, sr_);
     inputSmooth_.setTarget(c.inputDb);
     masterSmooth_.setTarget(std::clamp(c.master, 0.0f, 1.0f));
     outputSmooth_.setTarget(std::clamp(c.output, 0.0f, 1.0f));

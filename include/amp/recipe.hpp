@@ -149,19 +149,19 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
       // Deux: Super Lead voiced toward a Nolly Crunch-style British crunch:
       // JCM800 stack, scooped 350 Hz, 1.4 kHz pick attack and 5.5 kHz air.
       {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JCM800,
-       0.62f, 1.60f, 0.05f, 0.15f, 0.80f, 14.5f, true, false,
-       44.0f, 0.50f,
-       45.0f, 1400.0f, 0.3f, 3.5f,
-       100.0f, 3.0f, 350.0f, -7.0f, 5500.0f, 8.0f,
+       1.60f, 3.80f, 0.05f, 0.35f, 0.80f, 7.5f, true, false,
+       70.0f, 0.50f,
+       45.0f, 1400.0f, 2.5f, 3.5f,
+       100.0f, 3.0f, 350.0f, -4.0f, 5500.0f, 8.0f,
        0.50f, 0.50f, 0.55f, 0.55f, 0.50f, 0.55f},
       // Block 120: six-stage high-gain cascade.  The power amp stays
       // comparatively clean at low gain so the Gain knob cleans up; the
       // preamp cascade carries the saturation.
       {"Block 120", 6, {s1, s2, s3, s4, s5, s6}, ToneStackKind::Peavey,
-       2.00f, 1.60f, 0.06f, 0.06f, 0.57f, 2.5f, false, false,
-       60.0f, 0.60f,
-       105.0f, 1200.0f, 2.5f, 3.0f,
-       350.0f, 0.0f, 1200.0f, 0.0f, 5000.0f, 3.0f,
+       3.60f, 4.00f, 0.06f, 0.25f, 0.57f, 1.5f, false, false,
+       85.0f, 0.50f,
+       105.0f, 1200.0f, 4.0f, 3.0f,
+       350.0f, 0.0f, 1200.0f, 0.0f, 5000.0f, 6.0f,
        0.55f, 0.45f, 0.55f, 0.60f, 0.50f, 0.65f},
   };
 
