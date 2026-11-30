@@ -322,6 +322,51 @@ int main(int argc, char** argv) {
           "Block 120 gain range", std::to_string(gainDb).c_str());
   }
 
+  // Deux retune: the gain range still gets louder without latching, and
+  // extreme tone settings stay bounded with the hot-rod cab.
+  {
+    amp::Engine engine;
+    engine.prepare(48000.0);
+    const bool cabs = haveCabs && engine.loadCabs(irDir);
+    const int cabSet = cabs ? engine.cabLibrary().find("hot-rod") : -1;
+    amp::Controls low = controlsFor(amp::AmpId::Deux, cabSet);
+    low.gain = 0.2f;
+    engine.setControls(low);
+    std::vector<float> l1, r1;
+    render(engine, riff, l1, r1);
+    const Stats s1 = analyse(l1, r1, 4800);
+
+    amp::Controls high = low;
+    high.gain = 0.90f;
+    high.master = 0.62f;
+    high.bass = 1.0f;
+    high.mid = 0.0f;
+    high.treble = 1.0f;
+    high.presence = 1.0f;
+    engine.setControls(high);
+    std::vector<float> l2, r2;
+    render(engine, riff, l2, r2);
+    const Stats s2 = analyse(l2, r2, 4800);
+    const double gainDb = rmsDb(s2) - rmsDb(s1);
+    check(s2.finite && s2.peak <= 8.001 && std::fabs(s2.dc) < 2.0e-3,
+          "Deux high gain stays bounded with the hot-rod cab");
+    check(gainDb > 2.0 && gainDb < 40.0, "Deux gain range",
+          std::to_string(gainDb).c_str());
+
+    amp::Controls dark = high;
+    dark.gain = 0.55f;
+    dark.bass = 0.0f;
+    dark.mid = 1.0f;
+    dark.treble = 0.0f;
+    dark.presence = 0.0f;
+    engine.setControls(dark);
+    std::vector<float> l3, r3;
+    render(engine, riff, l3, r3);
+    const Stats s3 = analyse(l3, r3, 4800);
+    check(s3.finite && s3.peak < 2.0 && std::fabs(s3.dc) < 2.0e-3,
+          "Deux extreme tone settings stay bounded");
+  }
+
   // HQ path at 96 kHz.
   {
     amp::Engine engine;
