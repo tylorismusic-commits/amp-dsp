@@ -125,17 +125,25 @@ public:
   const CabLibrary& cabLibrary() const noexcept { return cabLib_; }
 
   void setControls(const Controls& c) noexcept {
+    const bool cabChanged =
+        c.cab[0].set != controls_.cab[0].set ||
+        c.cab[0].mic != controls_.cab[0].mic ||
+        c.cab[0].phase != controls_.cab[0].phase ||
+        c.cab[0].bypass != controls_.cab[0].bypass ||
+        c.cab[1].set != controls_.cab[1].set ||
+        c.cab[1].mic != controls_.cab[1].mic ||
+        c.cab[1].phase != controls_.cab[1].phase ||
+        c.cab[1].bypass != controls_.cab[1].bypass ||
+        c.cabBypass != controls_.cabBypass;
     const bool ampChanged = c.amp != currentAmp_;
     const bool hqChanged = c.hq != controls_.hq;
-    if (ampChanged) {
+    if (ampChanged || cabChanged) {
       pendingAmp_ = static_cast<int>(c.amp);
       pendingControls_ = c;
       if (fadeDir_ == 0 && switchHold_ == 0) {
         fadeDir_ = -1;
         switchGain_ = 1.0f;
       }
-      controls_ = c;
-      applyControls(false);
       return;
     }
     controls_ = c;
@@ -326,9 +334,13 @@ private:
 
   void applyPendingAmp() noexcept {
     if (pendingAmp_ < 0) return;
-    const int id = pendingAmp_;
+    const AmpId id = static_cast<AmpId>(pendingAmp_);
     controls_ = pendingControls_;
-    applyAmp(static_cast<AmpId>(id), true);
+    if (id != currentAmp_) {
+      applyAmp(id, true);
+    } else {
+      applyControls(true);
+    }
     pendingAmp_ = -1;
     switchGain_ = 0.0f;
     switchHold_ = switchHoldSamples_;
