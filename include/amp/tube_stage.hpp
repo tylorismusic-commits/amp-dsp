@@ -77,14 +77,36 @@ public:
     anti_.lowPass(std::min(sampleRate * 0.45f, 20000.0f), 0.707f,
                   sampleRate);
     hpf_.set(20.0f, sampleRate);
+    // Solve the stage's quiescent point and prime the feedback and coupling
+    // filters to it.  Without this a fresh engine starts with a DC step that
+    // charges the 20 Hz high-pass and thumps through the power amp.
+    double fb = 0.0;
+    for (int i = 0; i < 24; ++i) {
+      const double vgk = fb - static_cast<double>(spec_.vk0);
+      const double out = guitarix_ftube(static_cast<int>(spec_.tube), vgk) +
+                         (vkc_ - static_cast<double>(spec_.vplus));
+      const double ra = guitarix_ranode(static_cast<int>(spec_.tube), vgk);
+      fb = out * (static_cast<double>(spec_.rk) /
+                  (static_cast<double>(spec_.rp) + ra));
+    }
+    fbEq_ = fb;
+    {
+      const double vgk = fb - static_cast<double>(spec_.vk0);
+      const double out = guitarix_ftube(static_cast<int>(spec_.tube), vgk) +
+                         (vkc_ - static_cast<double>(spec_.vplus));
+      dcEq_ = out / static_cast<double>(spec_.divider);
+    }
     reset();
   }
 
   void reset() noexcept {
-    fb_ = 0.0;
+    fb_ = fbEq_;
     lpfk_.reset();
+    lpfk_.ic = static_cast<float>(fbEq_);
     anti_.reset();
     hpf_.reset();
+    hpf_.lp1.ic = static_cast<float>(dcEq_);
+    hpf_.lp2.ic = static_cast<float>(dcEq_);
   }
 
   float process(float x) noexcept {
@@ -109,6 +131,8 @@ private:
   float sr_ = 48000.0f;
   double vkc_ = 0.0;
   double fb_ = 0.0;
+  double fbEq_ = 0.0;
+  double dcEq_ = 0.0;
   OnePoleLP lpfk_;
   Biquad anti_;
   HighPass2 hpf_;

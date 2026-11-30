@@ -216,6 +216,27 @@ int main(int argc, char** argv) {
     render(engine, riff, l, r);
     const Stats s = analyse(l, r, 4800);
 
+    // A freshly prepared engine must not thump on silence: the tube stage's
+    // quiescent DC has to be primed, not left to charge the coupling filter.
+    {
+      amp::Engine silentEngine;
+      silentEngine.prepare(48000.0);
+      const bool silentCabs = haveCabs && silentEngine.loadCabs(irDir);
+      silentEngine.setControls(
+          controlsFor(item.id, silentCabs
+                                   ? silentEngine.cabLibrary().find(item.cab)
+                                   : -1));
+      std::vector<float> sl(512, 0.0f), sr(512, 0.0f);
+      silentEngine.process(sl.data(), sr.data(), 512);
+      double sp = 0.0;
+      for (float v : sl) sp = std::max(sp, static_cast<double>(std::fabs(v)));
+      char silentLabel[128];
+      std::snprintf(silentLabel, sizeof(silentLabel),
+                    "%s is silent on a zero input (%.4f)", amp::ampName(item.id),
+                    sp);
+      check(sp < 1.0e-4, silentLabel);
+    }
+
     char label[128];
     std::snprintf(label, sizeof(label), "%s is finite", amp::ampName(item.id));
     check(s.finite, label);
