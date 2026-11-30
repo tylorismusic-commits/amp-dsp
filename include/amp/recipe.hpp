@@ -151,8 +151,8 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
       {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JCM800,
        0.62f, 1.60f, 0.05f, 0.15f, 0.80f, 14.5f, true, false,
        44.0f, 0.50f,
-       45.0f, 1400.0f, 1.0f, 2.0f,
-       100.0f, 4.5f, 350.0f, -8.0f, 5500.0f, 9.0f,
+       45.0f, 1400.0f, 0.3f, 3.5f,
+       100.0f, 3.0f, 350.0f, -7.0f, 5500.0f, 8.0f,
        0.50f, 0.50f, 0.55f, 0.55f, 0.50f, 0.55f},
       // Block 120: six-stage high-gain cascade.  The power amp stays
       // comparatively clean at low gain so the Gain knob cleans up; the
