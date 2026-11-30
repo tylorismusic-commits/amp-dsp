@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -369,6 +370,68 @@ int main(int argc, char** argv) {
       }
     }
     check(ok, "rapid amp switching stays finite");
+  }
+
+  // Control changes must not click: cab level/pan and amp switches were the
+  // audible offenders.  Compare the largest sample step around the change
+  // with the steady-state slope.
+  {
+    auto maxDiff = [](const std::vector<float>& x, int a, int b) {
+      double m = 0.0;
+      for (int i = a + 1; i < b && i < static_cast<int>(x.size()); ++i) {
+        m = std::max(m, static_cast<double>(std::fabs(x[i] - x[i - 1])));
+      }
+      return m;
+    };
+    auto zipRun = [&](const char* name, double limit,
+                      std::function<void(amp::Controls&)> setup,
+                      std::function<void(amp::Controls&)> change) {
+      amp::Engine engine;
+      engine.prepare(48000.0);
+      const bool cabs = haveCabs && engine.loadCabs(irDir);
+      amp::Controls c = controlsFor(amp::AmpId::Deux,
+                                    cabs ? engine.cabLibrary().find("hot-rod")
+                                         : -1);
+      c.cab[0].levelDb = 0.0f;
+      c.cab[0].pan = 0.0f;
+      setup(c);
+      engine.setControls(c);
+      const int block = 256;
+      const int blocks = 400;
+      std::vector<float> l(static_cast<size_t>(block * blocks));
+      std::vector<float> r(l.size());
+      double phase = 0.0;
+      for (int b = 0; b < blocks; ++b) {
+        if (b == 200) {
+          change(c);
+          engine.setControls(c);
+        }
+        for (int i = 0; i < block; ++i) {
+          const float x = 0.1f * static_cast<float>(std::sin(phase));
+          phase += 6.283185307179586 * 220.0 / 48000.0;
+          l[static_cast<size_t>(b * block + i)] = x;
+          r[static_cast<size_t>(b * block + i)] = x;
+        }
+        engine.process(l.data() + b * block, r.data() + b * block, block);
+      }
+      const double base = maxDiff(l, 20000, 40000);
+      const double around = maxDiff(l, 200 * block - 64, 200 * block + 512);
+      const double ratio = around / std::max(base, 1.0e-9);
+      char label[128];
+      std::snprintf(label, sizeof(label), "%s changes without a click (%.2f)",
+                    name, ratio);
+      check(ratio < limit, label);
+    };
+    zipRun("cab level", 2.0, [](amp::Controls&) {},
+           [](amp::Controls& c) { c.cab[0].levelDb = -12.0f; });
+    zipRun("cab pan", 2.0, [](amp::Controls&) {},
+           [](amp::Controls& c) { c.cab[0].pan = 0.8f; });
+    zipRun("gain", 4.0, [](amp::Controls&) {},
+           [](amp::Controls& c) { c.gain = 0.85f; });
+    zipRun("amp switch", 2.0, [](amp::Controls&) {}, [](amp::Controls& c) {
+      c.amp = amp::AmpId::Block120;
+      c.gain = 0.65f;
+    });
   }
 
   if (!renderDir.empty()) {

@@ -66,8 +66,15 @@ public:
     for (auto& f : dcPost_) f.highPass(18.0f, 0.707f, sr_);
     for (auto& t : tone_) t.set(toneStackSpec(ToneStackKind::Bassman), 0.5f,
                                 0.5f, 0.5f, sr_);
-    cab_.prepare(maxTaps_);
+    cab_.prepare(maxTaps_, sr_);
     cabReady_ = false;
+    switchOutStep_ = 1.0f / std::max(1.0f, 0.015f * sr_);
+    switchInStep_ = 1.0f / std::max(1.0f, 0.040f * sr_);
+    switchHoldSamples_ = std::max(1, static_cast<int>(0.020f * sr_));
+    switchGain_ = 1.0f;
+    switchHold_ = 0;
+    fadeDir_ = 0;
+    pendingAmp_ = -1;
 
     powerOs_ = 2;
     preparePower();
@@ -100,6 +107,11 @@ public:
     inputSmooth_.reset(controls_.inputDb);
     masterSmooth_.reset(controls_.master);
     outputSmooth_.reset(controls_.output);
+    preGainSmooth_.snap();
+    switchGain_ = 1.0f;
+    switchHold_ = 0;
+    fadeDir_ = 0;
+    pendingAmp_ = -1;
   }
 
   bool loadCabs(const std::string& dir) noexcept {
@@ -113,12 +125,20 @@ public:
   const CabLibrary& cabLibrary() const noexcept { return cabLib_; }
 
   void setControls(const Controls& c) noexcept {
-    const bool ampChanged = c.amp != controls_.amp;
+    const bool ampChanged = c.amp != currentAmp_;
     const bool hqChanged = c.hq != controls_.hq;
-    controls_ = c;
     if (ampChanged) {
-      applyAmp(c.amp, false);
+      pendingAmp_ = static_cast<int>(c.amp);
+      pendingControls_ = c;
+      if (fadeDir_ == 0 && switchHold_ == 0) {
+        fadeDir_ = -1;
+        switchGain_ = 1.0f;
+      }
+      controls_ = c;
+      applyControls(false);
+      return;
     }
+    controls_ = c;
     if (hqChanged) {
       powerOs_ = c.hq ? 4 : 2;
       preparePower();
@@ -153,16 +173,19 @@ public:
       return;
     }
 
-    const float preGain = preGain_;
     const float makeup = makeup_;
     const bool cabOn = !controls_.cabBypass && cab_.active();
     float inPeak = 0.0f;
     float outPeak = 0.0f;
 
     for (int i = 0; i < frames; ++i) {
-      const float dryL = left[i];
-      const float dryR = right[i];
-      inPeak = std::max(inPeak, std::max(std::fabs(dryL), std::fabs(dryR)));
+      const float inputL = left[i];
+      const float inputR = right[i];
+      inPeak = std::max(inPeak,
+                        std::max(std::fabs(inputL), std::fabs(inputR)));
+      const bool holding = switchHold_ > 0;
+      const float dryL = holding ? 0.0f : inputL;
+      const float dryR = holding ? 0.0f : inputR;
 
       const float trim = dbToGain(inputSmooth_.next());
       float l = dryL * trim;
@@ -174,6 +197,7 @@ public:
       r = preFocus_[1].process(r);
       l = preBright_[0].process(l);
       r = preBright_[1].process(r);
+      const float preGain = preGainSmooth_.next();
       l *= preGain;
       r *= preGain;
       for (int s = 0; s < recipe_.stages; ++s) {
@@ -252,6 +276,24 @@ public:
 
       // Safety only: the host sees the amp's own level.  A musical limiter
       // belongs in the suite's output stage, not in the voicing.
+      if (fadeDir_ < 0) {
+        switchGain_ -= switchOutStep_;
+        if (switchGain_ <= 0.0f) {
+          switchGain_ = 0.0f;
+          applyPendingAmp();
+        }
+      } else if (switchHold_ > 0) {
+        if (--switchHold_ == 0) fadeDir_ = 1;
+      } else if (fadeDir_ > 0) {
+        switchGain_ += switchInStep_;
+        if (switchGain_ >= 1.0f) {
+          switchGain_ = 1.0f;
+          fadeDir_ = 0;
+          if (pendingAmp_ >= 0) fadeDir_ = -1;
+        }
+      }
+      l *= switchGain_;
+      r *= switchGain_;
       l = std::clamp(l, -8.0f, 8.0f);
       r = std::clamp(r, -8.0f, 8.0f);
 
@@ -280,6 +322,17 @@ private:
     os1_[1].prepare();
     os2_[0].prepare();
     os2_[1].prepare();
+  }
+
+  void applyPendingAmp() noexcept {
+    if (pendingAmp_ < 0) return;
+    const int id = pendingAmp_;
+    controls_ = pendingControls_;
+    applyAmp(static_cast<AmpId>(id), true);
+    pendingAmp_ = -1;
+    switchGain_ = 0.0f;
+    switchHold_ = switchHoldSamples_;
+    fadeDir_ = 0;
   }
 
   void applyAmp(AmpId id, bool force) noexcept {
@@ -334,13 +387,16 @@ private:
     inputSmooth_.setTime(20.0f, sr_);
     masterSmooth_.setTime(20.0f, sr_);
     outputSmooth_.setTime(20.0f, sr_);
+    preGainSmooth_.setTime(15.0f, sr_);
     inputSmooth_.setTarget(c.inputDb);
     masterSmooth_.setTarget(std::clamp(c.master, 0.0f, 1.0f));
     outputSmooth_.setTarget(std::clamp(c.output, 0.0f, 1.0f));
+    preGainSmooth_.setTarget(preGain_);
     if (force) {
       inputSmooth_.snap();
       masterSmooth_.snap();
       outputSmooth_.snap();
+      preGainSmooth_.snap();
     }
 
     refreshCabIRs();
@@ -385,6 +441,15 @@ private:
   Smoothed inputSmooth_;
   Smoothed masterSmooth_;
   Smoothed outputSmooth_;
+  Smoothed preGainSmooth_;
+  int pendingAmp_ = -1;
+  Controls pendingControls_{};
+  int fadeDir_ = 0;
+  int switchHold_ = 0;
+  int switchHoldSamples_ = 960;
+  float switchGain_ = 1.0f;
+  float switchOutStep_ = 0.0f;
+  float switchInStep_ = 0.0f;
 
   Controls controls_;
   CabLibrary cabLib_;

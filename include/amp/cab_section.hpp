@@ -117,12 +117,17 @@ struct CabSlotConfig {
 // law, so a single centred slot keeps its level.  Phase flips polarity.
 class CabSection {
 public:
-  void prepare(int maxTaps = 4096) noexcept {
+  void prepare(int maxTaps = 4096, float sampleRate = 48000.0f) noexcept {
+    const float sr = sampleRate > 0.0f ? sampleRate : 48000.0f;
+    const float smooth = 1.0f - std::exp(-1.0f / (0.015f * sr));
     for (auto& slot : slots_) {
       slot.conv.prepare(maxTaps);
       slot.ir = nullptr;
       slot.gainL = 1.0f;
       slot.gainR = 1.0f;
+      slot.gainLTarget = 1.0f;
+      slot.gainRTarget = 1.0f;
+      slot.smooth = smooth;
       slot.active = false;
     }
   }
@@ -146,8 +151,8 @@ public:
     const float level = std::pow(10.0f, std::clamp(config.levelDb, -60.0f,
                                                    12.0f) * 0.05f);
     const float phase = config.phase ? -1.0f : 1.0f;
-    slot.gainL = level * std::sqrt(std::max(0.0f, 1.0f - p)) * phase;
-    slot.gainR = level * std::sqrt(std::max(0.0f, 1.0f + p)) * phase;
+    slot.gainLTarget = level * std::sqrt(std::max(0.0f, 1.0f - p)) * phase;
+    slot.gainRTarget = level * std::sqrt(std::max(0.0f, 1.0f + p)) * phase;
     slot.enabled = !config.bypass;
   }
 
@@ -164,6 +169,8 @@ public:
     bool any = false;
     for (auto& slot : slots_) {
       if (!slot.active || !slot.enabled) continue;
+      slot.gainL += (slot.gainLTarget - slot.gainL) * slot.smooth;
+      slot.gainR += (slot.gainRTarget - slot.gainR) * slot.smooth;
       float sl = l;
       float sr = r;
       slot.conv.process(sl, sr);
@@ -183,6 +190,9 @@ private:
     const CabIR* ir = nullptr;
     float gainL = 1.0f;
     float gainR = 1.0f;
+    float gainLTarget = 1.0f;
+    float gainRTarget = 1.0f;
+    float smooth = 1.0f;
     bool active = false;
     bool enabled = true;
   };
