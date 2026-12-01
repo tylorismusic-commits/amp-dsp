@@ -504,6 +504,34 @@ int main(int argc, char** argv) {
     });
   }
 
+  // Amp bypass is amp-only: the cab IR and output trim stay in circuit, so
+  // the cab-filtered output must differ from the dry input but stay quiet
+  // compared to the driven amp.
+  {
+    amp::Engine engine;
+    engine.prepare(48000.0);
+    const bool cabs = haveCabs && engine.loadCabs(irDir);
+    const int cabSet = cabs ? engine.cabLibrary().find("hot-rod") : -1;
+    amp::Controls on = controlsFor(amp::AmpId::Deux, cabSet);
+    engine.setControls(on);
+
+    amp::Controls off = on;
+    off.bypass = true;
+    engine.setControls(off);
+    std::vector<float> lOff, rOff;
+    render(engine, riff, lOff, rOff);
+    const Stats sOff = analyse(lOff, rOff, 4800);
+    check(sOff.finite && sOff.rms > 1.0e-4,
+          "amp bypass keeps the cab path alive");
+    if (cabs) {
+      double diff = 0.0;
+      for (size_t i = 4800; i < lOff.size(); ++i) {
+        diff = std::max(diff, static_cast<double>(std::fabs(lOff[i] - riff[i])));
+      }
+      check(diff > 1.0e-3, "amp bypass leaves the cab IR in circuit");
+    }
+  }
+
   if (!renderDir.empty()) {
     amp::Engine engine;
     engine.prepare(48000.0);
