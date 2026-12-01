@@ -138,6 +138,27 @@ public:
         c.cabBypass != controls_.cabBypass;
     const bool ampChanged = c.amp != currentAmp_;
     const bool hqChanged = c.hq != controls_.hq;
+    if (c.bypass) {
+      // The amp is silent, so changes can be applied immediately without the
+      // switch crossfade.  That keeps amp-only bypass bit-clean for the cab
+      // path and never mutes the input while the amp is off.
+      const bool needAmp = ampChanged;
+      controls_ = c;
+      if (needAmp) {
+        applyAmp(c.amp, true);
+      } else {
+        applyControls(true);
+      }
+      if (hqChanged) {
+        powerOs_ = c.hq ? 4 : 2;
+        preparePower();
+      }
+      pendingAmp_ = -1;
+      fadeDir_ = 0;
+      switchHold_ = 0;
+      switchGain_ = 1.0f;
+      return;
+    }
     if (ampChanged || cabChanged) {
       pendingAmp_ = static_cast<int>(c.amp);
       pendingControls_ = c;
@@ -168,22 +189,12 @@ public:
   void process(float* left, float* right, int frames, Meters* meters = nullptr)
       noexcept {
     if (!left || !right || frames <= 0) return;
-    if (controls_.bypass) {
-      if (meters) {
-        meters->inPeak = 0.0f;
-        meters->outPeak = 0.0f;
-        for (int i = 0; i < frames; ++i) {
-          meters->inPeak = std::max(meters->inPeak,
-                                    std::max(std::fabs(left[i]),
-                                             std::fabs(right[i])));
-        }
-        meters->outPeak = meters->inPeak;
-      }
-      return;
-    }
-
     const float makeup = makeup_;
     const bool cabOn = !controls_.cabBypass && cab_.active();
+    // Amp bypass is amp-only: the input trim, cab IRs and output trim stay in
+    // circuit, so the pedals in front and the delay/reverb after it keep
+    // running.  Only the preamp/power amp/tone stages are skipped.
+    const bool ampOff = controls_.bypass;
     float inPeak = 0.0f;
     float outPeak = 0.0f;
 
@@ -192,7 +203,7 @@ public:
       const float inputR = right[i];
       inPeak = std::max(inPeak,
                         std::max(std::fabs(inputL), std::fabs(inputR)));
-      const bool holding = switchHold_ > 0;
+      const bool holding = !ampOff && switchHold_ > 0;
       const float dryL = holding ? 0.0f : inputL;
       const float dryR = holding ? 0.0f : inputR;
 
@@ -200,6 +211,7 @@ public:
       float l = dryL * trim;
       float r = dryR * trim;
 
+      if (!ampOff) {
       l = preTight_[0].process(l);
       r = preTight_[1].process(r);
       l = preFocus_[0].process(l);
@@ -274,6 +286,7 @@ public:
       r = air_[1].process(r);
       l = dcPost_[0].process(l);
       r = dcPost_[1].process(r);
+      }
 
       if (cabOn) {
         cab_.process(l, r);
@@ -285,7 +298,9 @@ public:
 
       // Safety only: the host sees the amp's own level.  A musical limiter
       // belongs in the suite's output stage, not in the voicing.
-      if (fadeDir_ < 0) {
+      if (ampOff) {
+        // No switch machinery while the amp is bypassed.
+      } else if (fadeDir_ < 0) {
         switchGain_ -= switchOutStep_;
         if (switchGain_ <= 0.0f) {
           switchGain_ = 0.0f;
@@ -301,8 +316,10 @@ public:
           if (pendingAmp_ >= 0) fadeDir_ = -1;
         }
       }
-      l *= switchGain_;
-      r *= switchGain_;
+      if (!ampOff) {
+        l *= switchGain_;
+        r *= switchGain_;
+      }
       l = std::clamp(l, -8.0f, 8.0f);
       r = std::clamp(r, -8.0f, 8.0f);
 
@@ -381,7 +398,8 @@ private:
     preTight_[1].highPass(r.inputHighPassHz, 0.707f, sr_);
     preFocus_[0].peak(r.preFocusHz, r.preFocusDb, 0.8f, sr_);
     preFocus_[1].peak(r.preFocusHz, r.preFocusDb, 0.8f, sr_);
-    const float brightDb = r.brightDb + (c.bright ? 2.5f : 0.0f);
+    const float brightDb =
+        r.brightDb + ((c.amp == AmpId::Twin && c.bright) ? 2.5f : 0.0f);
     const float brightHz = c.amp == AmpId::Twin ? 2500.0f : 1600.0f;
     preBright_[0].highShelf(brightHz, brightDb, 0.7f, sr_);
     preBright_[1].highShelf(brightHz, brightDb, 0.7f, sr_);
