@@ -149,7 +149,7 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
       // Deux: Super Lead voiced toward a Nolly Crunch-style British crunch:
       // JCM800 stack, scooped 350 Hz, 1.4 kHz pick attack and 5.5 kHz air.
       {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JCM800,
-       1.60f, 3.80f, 0.05f, 0.35f, 0.80f, 7.5f, true, false,
+       1.60f, 3.80f, 0.05f, 0.35f, 0.534f, 7.5f, true, false,
        70.0f, 0.50f,
        45.0f, 1400.0f, 2.5f, 3.5f,
        100.0f, 3.0f, 350.0f, -4.0f, 5500.0f, 8.0f,
