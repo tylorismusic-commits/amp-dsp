@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Signal path: input trim → pre high-pass → pre focus → bright cap → gain →
-// tube stages → tone stack → makeup → post body/focus → DC block → power amp
-// (2x or 4x oversampled) → presence/resonance → master → air → DC block →
-// two-slot cab.  The engine is deliberately one block of stereo processing:
-// the surrounding suite adds the pitch, gate, boost, wah and time effects.
+// tube stages → tone stack → makeup → DC block → power amp (2x or 4x
+// oversampled) → post body/focus → presence/resonance → master → air → DC
+// block → two-slot cab.  The post body/focus filters sit after the power amp
+// so they shape the final voice instead of being re-saturated by it.  The
+// engine is deliberately one block of stereo processing: the surrounding
+// suite adds the pitch, gate, boost, wah and time effects.
 
 #pragma once
 
@@ -229,10 +231,6 @@ public:
       r = tone_[1].process(r);
       l *= makeup;
       r *= makeup;
-      l = postBody_[0].process(l);
-      r = postBody_[1].process(r);
-      l = postFocus_[0].process(l);
-      r = postFocus_[1].process(r);
       l = dcPre_[0].process(l);
       r = dcPre_[1].process(r);
 
@@ -272,6 +270,10 @@ public:
         r = os1_[1].down(a0, a1);
       }
 
+      l = postBody_[0].process(l);
+      r = postBody_[1].process(r);
+      l = postFocus_[0].process(l);
+      r = postFocus_[1].process(r);
       l = presence_[0].process(l);
       r = presence_[1].process(r);
       l = presenceHi_[0].process(l);

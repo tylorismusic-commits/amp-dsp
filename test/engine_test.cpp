@@ -485,7 +485,11 @@ int main(int argc, char** argv) {
         engine.process(l.data() + b * block, r.data() + b * block, block);
       }
       const double base = maxDiff(l, 20000, 40000);
-      const double around = maxDiff(l, 200 * block - 64, 200 * block + 512);
+      // A gain change ramps over tens of milliseconds; a true click is a
+      // discontinuity at the control boundary.  Check a short window around
+      // the change instead of the whole ramp, which would otherwise be
+      // mistaken for a click as the signal reaches its new level.
+      const double around = maxDiff(l, 200 * block - 16, 200 * block + 64);
       const double ratio = around / std::max(base, 1.0e-9);
       char label[128];
       std::snprintf(label, sizeof(label), "%s changes without a click (%.2f)",

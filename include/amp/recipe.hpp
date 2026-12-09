@@ -153,13 +153,14 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
        320.0f, 0.0f, 1400.0f, 0.0f, 3000.0f, 1.5f,
        0.50f, 0.55f, 0.60f, 0.55f, 0.45f, 0.48f},
       // Deux: Super Lead voiced toward a Nolly Crunch-style British crunch:
-      // JCM800 stack, scooped 350 Hz, 1.4 kHz pick attack and 5.5 kHz air.
-      {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JCM800,
+      // JTM45 stack, a 70 Hz input high-pass to keep the low strings tight,
+      // a 1.4 kHz pick-attack lift and a smooth post-power top end.
+      {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JTM45,
        1.60f, 3.80f, 0.05f, 0.35f, 0.534f, 7.5f, true, false,
        70.0f, 0.50f,
-       45.0f, 1400.0f, 2.5f, 3.5f,
-       100.0f, 3.0f, 350.0f, -4.0f, 5500.0f, 8.0f,
-       0.50f, 0.50f, 0.55f, 0.55f, 0.50f, 0.55f},
+       70.0f, 1400.0f, 4.0f, 3.5f,
+       400.0f, 2.0f, 1400.0f, 5.0f, 5000.0f, 0.0f,
+       0.44f, 0.54f, 0.59f, 0.55f, 0.50f, 0.55f},
       // Block 120: six-stage high-gain cascade.  The power amp stays
       // comparatively clean at low gain so the Gain knob cleans up; the
       // preamp cascade carries the saturation.
@@ -167,19 +168,19 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
        3.60f, 4.00f, 0.06f, 0.25f, 0.57f, 1.5f, false, false,
        85.0f, 0.50f,
        105.0f, 1200.0f, 4.0f, 3.0f,
-       350.0f, 0.0f, 1200.0f, 0.0f, 5000.0f, 6.0f,
-       0.55f, 0.45f, 0.55f, 0.60f, 0.50f, 0.65f},
+       400.0f, -8.0f, 1000.0f, -4.0f, 4000.0f, 1.0f,
+       0.49f, 0.45f, 0.58f, 0.60f, 0.50f, 0.65f},
       // Block 120 Lead: the same six-stage cascade pushed harder, with the
-      // low end tightened before the preamp, a deeper mid focus and more
-      // presence/air.  Crunch keeps its own tone; Lead has its own six
+      // low end tightened before the preamp, a scooped low-mid and a focused
+      // post-power mid cut.  Crunch keeps its own tone; Lead has its own six
       // controls so switching channels never rewrites the other voice.
       {"Block 120 Lead", 6, {s1, s2, s3, s4, s5, s6},
        ToneStackKind::Peavey,
        4.35f, 5.00f, 0.07f, 0.30f, 0.52f, 2.2f, false, false,
        95.0f, 0.48f,
        120.0f, 1500.0f, 5.0f, 4.0f,
-       300.0f, 1.0f, 700.0f, -3.0f, 6200.0f, 8.0f,
-       0.50f, 0.42f, 0.58f, 0.62f, 0.52f, 0.74f},
+       400.0f, -8.0f, 1000.0f, -4.0f, 5800.0f, 1.0f,
+       0.44f, 0.46f, 0.60f, 0.62f, 0.52f, 0.74f},
   };
 
   int index = static_cast<int>(id);
