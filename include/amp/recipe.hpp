@@ -143,43 +143,47 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
 
   static const AmpRecipe recipes[] = {
       // Twin: blackface clean.  Three low-gain stages, a Bassman stack and a
-      // power stage that stays linear until the master is pushed.  The bright
-      // cap and the 35 Hz input high-pass keep the sparkle without thinning
-      // the low strings.
+      // power stage that stays linear until the master is pushed.  The final
+      // post-power mid/top trim places it between Nolly Clean and Amp Locker
+      // Silvester Clean instead of the brighter raw blackface balance.
       {"Twin", 3, {s1, s2, s3}, ToneStackKind::Bassman,
        0.45f, 0.75f, 0.10f, 0.04f, 1.00f, 21.5f, false, false,
        24.0f, 0.50f,
        35.0f, 2600.0f, 0.0f, 2.5f,
-       320.0f, 0.0f, 1400.0f, 0.0f, 3000.0f, 1.5f,
+       450.0f, -12.0f, 1000.0f, -10.0f, 3000.0f, -6.5f,
        0.50f, 0.55f, 0.60f, 0.55f, 0.45f, 0.48f},
       // Deux: Super Lead voiced toward a Nolly Crunch-style British crunch:
       // JTM45 stack, a 70 Hz input high-pass to keep the low strings tight,
-      // a 1.4 kHz pick-attack lift and a smooth post-power top end.
+      // a 1.4 kHz pick-attack lift and a smooth post-power top end.  The
+      // post-power trim is calibrated between Nolly Crunch and Amp Locker
+      // Prestige Crunch.
       {"Deux", 4, {s1, s2, s3, s4}, ToneStackKind::JTM45,
        1.60f, 3.80f, 0.05f, 0.35f, 0.534f, 7.5f, true, false,
        70.0f, 0.50f,
        70.0f, 1400.0f, 4.0f, 3.5f,
-       400.0f, 2.0f, 1400.0f, 5.0f, 5000.0f, 0.0f,
+       400.0f, -1.0f, 1400.0f, 4.0f, 5000.0f, -2.5f,
        0.44f, 0.54f, 0.59f, 0.55f, 0.50f, 0.55f},
       // Block 120: six-stage high-gain cascade.  The power amp stays
       // comparatively clean at low gain so the Gain knob cleans up; the
-      // preamp cascade carries the saturation.
+      // preamp cascade carries the saturation.  The final low-mid/presence
+      // trim sits between Nolly Rhythm and Amp Locker 5650+ High Gain.
       {"Block 120", 6, {s1, s2, s3, s4, s5, s6}, ToneStackKind::Peavey,
        3.60f, 4.00f, 0.06f, 0.25f, 0.57f, 1.5f, false, false,
        85.0f, 0.50f,
        105.0f, 1200.0f, 4.0f, 3.0f,
-       400.0f, -8.0f, 1000.0f, -4.0f, 4000.0f, 1.0f,
+       400.0f, -2.0f, 2200.0f, 4.0f, 4000.0f, 0.0f,
        0.49f, 0.45f, 0.58f, 0.60f, 0.50f, 0.65f},
       // Block 120 Lead: the same six-stage cascade pushed harder, with the
-      // low end tightened before the preamp, a scooped low-mid and a focused
-      // post-power mid cut.  Crunch keeps its own tone; Lead has its own six
-      // controls so switching channels never rewrites the other voice.
+      // low end tightened before the preamp, a controlled low-mid and a
+      // focused post-power trim between Nolly Lead and Amp Locker 5650+.
+      // Crunch keeps its own tone; Lead has its own six controls so switching
+      // channels never rewrites the other voice.
       {"Block 120 Lead", 6, {s1, s2, s3, s4, s5, s6},
        ToneStackKind::Peavey,
        4.35f, 5.00f, 0.07f, 0.30f, 0.52f, 2.2f, false, false,
        95.0f, 0.48f,
        120.0f, 1500.0f, 5.0f, 4.0f,
-       400.0f, -8.0f, 1000.0f, -4.0f, 5800.0f, 1.0f,
+       400.0f, -4.0f, 1000.0f, -1.0f, 5800.0f, -3.0f,
        0.44f, 0.46f, 0.60f, 0.62f, 0.52f, 0.74f},
   };
 
