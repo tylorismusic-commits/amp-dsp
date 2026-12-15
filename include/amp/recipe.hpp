@@ -61,7 +61,15 @@ inline ToneStackSpec toneStackSpec(ToneStackKind kind) noexcept {
   return {};
 }
 
-enum class AmpId { Twin = 0, Deux = 1, Block120 = 2, Count = 3 };
+enum class AmpId {
+  Twin = 0,
+  Deux = 1,
+  Block120 = 2,
+  Clean5153 = 3,
+  Crunch5153 = 4,
+  Lead5153 = 5,
+  Count = 6
+};
 
 // One amp voicing.  Stage values are the shared Guitarix-derived tube stage;
 // the extra fields are the pre/post shaping that gives each model its voice.
@@ -163,6 +171,27 @@ inline const AmpRecipe& recipeFor(AmpId id) noexcept {
        105.0f, 1200.0f, 4.0f, 3.0f,
        350.0f, 0.0f, 1200.0f, 0.0f, 5000.0f, 6.0f,
        0.55f, 0.45f, 0.55f, 0.60f, 0.50f, 0.65f},
+      // Suite 5153: EVH 5150III 50W EL34-style three-channel voicing.
+      // These are first-pass recipes; the channel gains and trims are
+      // calibrated against amp-only references in the Suite 5153 repo.
+      {"5153 Clean", 3, {s1, s2, s3}, ToneStackKind::Bassman,
+       0.55f, 0.80f, 0.12f, 0.04f, 1.00f, 22.0f, false, false,
+       22.0f, 0.50f,
+       50.0f, 2800.0f, 0.0f, 2.5f,
+       250.0f, 0.0f, 1800.0f, 0.0f, 6500.0f, 2.0f,
+       0.50f, 0.50f, 0.55f, 0.50f, 0.45f, 0.45f},
+      {"5153 Crunch", 4, {s1, s2, s3, s4}, ToneStackKind::Peavey,
+       1.50f, 2.40f, 0.06f, 0.20f, 0.68f, 8.5f, true, false,
+       55.0f, 0.50f,
+       65.0f, 1100.0f, 2.5f, 3.0f,
+       180.0f, -1.0f, 450.0f, -3.0f, 6000.0f, 5.0f,
+       0.55f, 0.50f, 0.55f, 0.50f, 0.50f, 0.52f},
+      {"5153 Lead", 6, {s1, s2, s3, s4, s5, s6}, ToneStackKind::Bogner,
+       2.40f, 1.90f, 0.07f, 0.11f, 0.72f, 4.0f, true, false,
+       85.0f, 0.50f,
+       110.0f, 1300.0f, 3.5f, 3.0f,
+       350.0f, -1.5f, 1200.0f, 0.0f, 5500.0f, 5.0f,
+       0.55f, 0.42f, 0.55f, 0.50f, 0.50f, 0.60f},
   };
 
   int index = static_cast<int>(id);
