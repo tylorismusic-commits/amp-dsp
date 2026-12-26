@@ -100,21 +100,50 @@ public:
       return;
     }
     const double inv = 1.0 / A0;
-    b0_ = B0 * inv;
-    b1_ = B1 * inv;
-    b2_ = B2 * inv;
-    b3_ = B3 * inv;
-    a1_ = A1 * inv;
-    a2_ = A2 * inv;
-    a3_ = A3 * inv;
+    tb0_ = B0 * inv;
+    tb1_ = B1 * inv;
+    tb2_ = B2 * inv;
+    tb3_ = B3 * inv;
+    ta1_ = A1 * inv;
+    ta2_ = A2 * inv;
+    ta3_ = A3 * inv;
+    smooth_ = sampleRate > 0.0
+                  ? 1.0f - static_cast<float>(
+                               std::exp(-1.0 / (0.015 * sampleRate)))
+                  : 0.0f;
+    if (!primed_) {
+      snap();
+      primed_ = true;
+    }
+  }
+
+  void snap() noexcept {
+    b0_ = tb0_;
+    b1_ = tb1_;
+    b2_ = tb2_;
+    b3_ = tb3_;
+    a1_ = ta1_;
+    a2_ = ta2_;
+    a3_ = ta3_;
   }
 
   void reset() noexcept {
     x1_ = x2_ = x3_ = 0.0;
     y1_ = y2_ = y3_ = 0.0;
+    primed_ = false;
   }
 
   float process(float x) noexcept {
+    if (primed_ && smooth_ > 0.0f) {
+      const double s = smooth_;
+      b0_ += (tb0_ - b0_) * s;
+      b1_ += (tb1_ - b1_) * s;
+      b2_ += (tb2_ - b2_) * s;
+      b3_ += (tb3_ - b3_) * s;
+      a1_ += (ta1_ - a1_) * s;
+      a2_ += (ta2_ - a2_) * s;
+      a3_ += (ta3_ - a3_) * s;
+    }
     const double xd = x;
     double y = b0_ * xd + b1_ * x1_ + b2_ * x2_ + b3_ * x3_ -
                a1_ * y1_ - a2_ * y2_ - a3_ * y3_;
@@ -134,8 +163,12 @@ public:
 private:
   double b0_ = 1.0, b1_ = 0.0, b2_ = 0.0, b3_ = 0.0;
   double a1_ = 0.0, a2_ = 0.0, a3_ = 0.0;
+  double tb0_ = 1.0, tb1_ = 0.0, tb2_ = 0.0, tb3_ = 0.0;
+  double ta1_ = 0.0, ta2_ = 0.0, ta3_ = 0.0;
   double x1_ = 0.0, x2_ = 0.0, x3_ = 0.0;
   double y1_ = 0.0, y2_ = 0.0, y3_ = 0.0;
+  float smooth_ = 0.0f;
+  bool primed_ = false;
 };
 
 } // namespace amp
